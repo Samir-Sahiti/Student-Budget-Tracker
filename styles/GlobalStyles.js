@@ -46,6 +46,16 @@ const GlobalStyles = (theme = "light") => {
       backgroundColor: isDark ? "#1c1c1e" : "#f5f5f5",
     },
 
+    chartContainer: {
+      alignItems: "center",
+      marginVertical: 20,
+      padding: 10,
+      borderRadius: 12,
+      backgroundColor: isDark ? "#1c1c1e" : "#f9f9f9",
+      borderWidth: 1,
+      borderColor: isDark ? "#333" : "#e0e0e0",
+    },
+
     cardLabel: {
       fontSize: 16,
       fontWeight: "600",
@@ -136,6 +146,205 @@ const GlobalStyles = (theme = "light") => {
     deleteBtn: {
       marginLeft: 10,
       padding: 6,
+    },
+
+    // New Modal Styles
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      justifyContent: 'flex-end',
+    },
+
+    modalBackdrop: {
+      flex: 1,
+    },
+
+    modalContent: {
+      backgroundColor: isDark ? '#1c1c1e' : '#fff',
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      maxHeight: '80%',
+      minHeight: '60%',
+    },
+
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: isDark ? '#333' : '#e0e0e0',
+    },
+
+    modalTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: isDark ? '#fff' : '#000',
+    },
+
+    closeButton: {
+      padding: 4,
+    },
+
+    inputGroup: {
+      padding: 20,
+      paddingBottom: 0,
+    },
+
+    inputLabel: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: isDark ? '#fff' : '#000',
+      marginBottom: 8,
+    },
+
+    titleInput: {
+      borderWidth: 1,
+      borderColor: isDark ? '#444' : '#ddd',
+      borderRadius: 12,
+      padding: 16,
+      fontSize: 16,
+      backgroundColor: isDark ? '#2c2c2e' : '#f8f8f8',
+      color: isDark ? '#fff' : '#000',
+    },
+
+    amountContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: isDark ? '#444' : '#ddd',
+      borderRadius: 12,
+      backgroundColor: isDark ? '#2c2c2e' : '#f8f8f8',
+      marginBottom: 12,
+    },
+
+    currencySymbol: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: isDark ? '#fff' : '#000',
+      paddingLeft: 16,
+      paddingRight: 8,
+    },
+
+    amountInput: {
+      flex: 1,
+      padding: 16,
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: isDark ? '#fff' : '#000',
+    },
+
+    presetContainer: {
+      marginTop: 8,
+    },
+
+    presetLabel: {
+      fontSize: 14,
+      color: isDark ? '#aaa' : '#666',
+      marginBottom: 8,
+    },
+
+    presetButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+
+    presetButton: {
+      backgroundColor: isDark ? '#3a3a3c' : '#f0f0f0',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: isDark ? '#444' : '#ddd',
+    },
+
+    presetText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: isDark ? '#fff' : '#000',
+    },
+
+    categoryGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+
+    categoryButton: {
+      flex: 1,
+      minWidth: '45%',
+      alignItems: 'center',
+      padding: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: isDark ? '#444' : '#ddd',
+      backgroundColor: isDark ? '#2c2c2e' : '#f8f8f8',
+    },
+
+    categoryButtonSelected: {
+      borderColor: '#007AFF',
+      backgroundColor: '#007AFF10',
+    },
+
+    categoryIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 8,
+    },
+
+    categoryName: {
+      fontSize: 12,
+      fontWeight: '500',
+      color: isDark ? '#fff' : '#000',
+      textAlign: 'center',
+    },
+
+    categoryNameSelected: {
+      color: '#007AFF',
+      fontWeight: '600',
+    },
+
+    modalFooter: {
+      padding: 20,
+      borderTopWidth: 1,
+      borderTopColor: isDark ? '#333' : '#e0e0e0',
+    },
+
+    saveButton: {
+      backgroundColor: '#007AFF',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 16,
+      borderRadius: 12,
+      gap: 8,
+    },
+
+    saveButtonDisabled: {
+      backgroundColor: isDark ? '#444' : '#ccc',
+    },
+
+    saveButtonText: {
+      color: 'white',
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+
+    savingContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 16,
+      gap: 8,
+    },
+
+    savingText: {
+      fontSize: 16,
+      color: isDark ? '#fff' : '#000',
     },
   });
 };

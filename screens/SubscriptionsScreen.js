@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -122,7 +123,7 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <Text style={styles.title}>Subscriptions</Text>
 
       {loading ? (
@@ -150,6 +151,8 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
               </TouchableOpacity>
             </View>
           )}
+          showsVerticalScrollIndicator={false}
+          scrollEnabled={false}
         />
       )}
 
@@ -210,6 +213,6 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
           </TouchableOpacity>
         </View>
       </Modal>
-    </View>
+    </ScrollView>
   );
 }

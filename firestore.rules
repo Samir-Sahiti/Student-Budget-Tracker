@@ -16,5 +16,25 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
       allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
     }
+
+    match /budgets/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
+
+    match /notifications/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
+
+    match /recurring/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
+
+    match /savings_goals/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
   }
 }

@@ -6,6 +6,8 @@ import HomeScreen from "../screens/HomeScreen";
 import ExpensesScreen from "../screens/ExpensesScreen";
 import IncomeScreen from "../screens/IncomeScreen";
 import SubscriptionsScreen from "../screens/SubscriptionsScreen";
+import RecurringScreen from "../screens/RecurringScreen";
+import SavingsScreen from "../screens/SavingsScreen";
 import SettingsScreen from "../screens/SettingsScreen";
 import { ThemeContext } from "../contexts/ThemeContext";
 
@@ -40,6 +42,12 @@ export default function MainTabs() {
             case "Subscriptions":
               iconName = "repeat-outline";
               break;
+            case "Recurring":
+              iconName = "sync-outline";
+              break;
+            case "Savings":
+              iconName = "wallet-outline";
+              break;
             case "Settings":
               iconName = "settings-outline";
               break;
@@ -70,6 +78,14 @@ export default function MainTabs() {
       <Tab.Screen 
         name="Subscriptions"
         children={() => <SubscriptionsScreen onUpdateDashboard={triggerDashboardRefresh} />}
+      />
+      <Tab.Screen 
+        name="Recurring"
+        children={() => <RecurringScreen onUpdateDashboard={triggerDashboardRefresh} />}
+      />
+      <Tab.Screen 
+        name="Savings"
+        children={() => <SavingsScreen onUpdateDashboard={triggerDashboardRefresh} />}
       />
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>

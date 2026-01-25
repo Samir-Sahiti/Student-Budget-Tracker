@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useContext } from "react";
-import { View, Text, ActivityIndicator, FlatList } from "react-native";
+import { View, Text, ActivityIndicator, FlatList, Dimensions, ScrollView } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { ThemeContext } from "../contexts/ThemeContext";
 import GlobalStyles from "../styles/GlobalStyles";
+import { PieChart } from "react-native-chart-kit";
 
 import {
   getExpenses,
@@ -19,6 +20,7 @@ export default function HomeScreen({ refreshTrigger }) {
   const [totalIncome, setTotalIncome] = useState(0);
   const [totalSubscriptions, setTotalSubscriptions] = useState(0);
   const [expensesByCategory, setExpensesByCategory] = useState({});
+  const [chartData, setChartData] = useState([]);
 
   const isFocused = useIsFocused();
 
@@ -40,6 +42,17 @@ export default function HomeScreen({ refreshTrigger }) {
         categoryTotals[cat] = (categoryTotals[cat] || 0) + Number(e.amount);
       });
       setExpensesByCategory(categoryTotals);
+
+      // Generate chart data
+      const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'];
+      const chartDataArray = Object.entries(categoryTotals).map(([category, amount], index) => ({
+        name: category,
+        amount: amount,
+        color: colors[index % colors.length],
+        legendFontColor: theme === 'dark' ? '#fff' : '#000',
+        legendFontSize: 12,
+      }));
+      setChartData(chartDataArray);
       setTotalIncome(
         income?.reduce((sum, i) => sum + Number(i.amount), 0) || 0
       );
@@ -73,7 +86,7 @@ export default function HomeScreen({ refreshTrigger }) {
   ];
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <Text style={styles.title}>Dashboard</Text>
 
       {loading ? (
@@ -96,7 +109,32 @@ export default function HomeScreen({ refreshTrigger }) {
                 </Text>
               </View>
             )}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={false}
           />
+
+          {/* Expense Categories Chart */}
+          {chartData.length > 0 && (
+            <View style={styles.chartContainer}>
+              <Text style={[styles.title, { marginBottom: 10 }]}>Spending Breakdown</Text>
+              <PieChart
+                data={chartData}
+                width={Dimensions.get('window').width - 40}
+                height={200}
+                chartConfig={{
+                  backgroundColor: theme === 'dark' ? '#121212' : '#fff',
+                  backgroundGradientFrom: theme === 'dark' ? '#121212' : '#fff',
+                  backgroundGradientTo: theme === 'dark' ? '#121212' : '#fff',
+                  color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+                  labelColor: (opacity = 1) => theme === 'dark' ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
+                }}
+                accessor="amount"
+                backgroundColor="transparent"
+                paddingLeft="15"
+                absolute
+              />
+            </View>
+          )}
 
           {/* Expenses by Category */}
           <Text style={[styles.title, { marginTop: 20 }]}>Expenses by Category</Text>
@@ -112,12 +150,14 @@ export default function HomeScreen({ refreshTrigger }) {
                   </Text>
                 </View>
               )}
+              showsVerticalScrollIndicator={false}
+              scrollEnabled={false}
             />
           ) : (
             <Text style={styles.emptyText}>No expenses yet</Text>
           )}
         </>
       )}
-    </View>
+    </ScrollView>
   );
 }

@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  ScrollView,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { getExpenses, addExpense, deleteExpense } from "../services/database";
@@ -27,6 +29,22 @@ export default function ExpensesScreen({ onUpdateDashboard }) {
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(null);
+
+  // Predefined categories with icons
+  const categories = [
+    { id: "food", name: "Food & Dining", icon: "restaurant-outline", color: "#FF9500" },
+    { id: "transport", name: "Transportation", icon: "car-outline", color: "#007AFF" },
+    { id: "shopping", name: "Shopping", icon: "bag-outline", color: "#AF52DE" },
+    { id: "entertainment", name: "Entertainment", icon: "game-controller-outline", color: "#FF3B30" },
+    { id: "bills", name: "Bills & Utilities", icon: "receipt-outline", color: "#34C759" },
+    { id: "health", name: "Health & Fitness", icon: "fitness-outline", color: "#FFCC00" },
+    { id: "education", name: "Education", icon: "school-outline", color: "#5856D6" },
+    { id: "other", name: "Other", icon: "ellipsis-horizontal-circle-outline", color: "#8E8E93" },
+  ];
+
+  // Quick amount presets
+  const amountPresets = ["5", "10", "20", "50", "100"];
 
   const fetchExpenses = async () => {
     setLoading(true);
@@ -44,33 +62,46 @@ export default function ExpensesScreen({ onUpdateDashboard }) {
     fetchExpenses();
   }, []);
 
+  const handleCategorySelect = (cat) => {
+    setSelectedCategory(cat);
+    setCategory(cat.name);
+  };
+
+  const handleAmountPreset = (preset) => {
+    setAmount(preset);
+  };
+
+  const resetForm = () => {
+    setTitle("");
+    setAmount("");
+    setCategory("");
+    setSelectedCategory(null);
+  };
+
   const handleAddExpense = async () => {
-    console.log("handleAddExpense called", { title, amount, category });
-    if (!title || !amount) {
-      Alert.alert("Missing fields", "Title and amount are required");
+    if (!title.trim()) {
+      Alert.alert("Missing Information", "Please enter a title for this expense");
+      return;
+    }
+    if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
+      Alert.alert("Invalid Amount", "Please enter a valid amount greater than 0");
       return;
     }
 
     setSaving(true);
     try {
-      console.log("Calling addExpense...");
       await addExpense({
-        title,
+        title: title.trim(),
         amount: Number(amount),
-        category,
+        category: category || "Uncategorized",
         date: new Date().toISOString(),
       });
-      console.log("addExpense successful");
 
-      setTitle("");
-      setAmount("");
-      setCategory("");
+      resetForm();
       setModalVisible(false);
-
       fetchExpenses();
       onUpdateDashboard?.();
     } catch (error) {
-      console.log("Error adding expense:", error);
       Alert.alert("Error adding expense", error.message || "Try again later");
     } finally {
       setSaving(false);
@@ -139,48 +170,140 @@ export default function ExpensesScreen({ onUpdateDashboard }) {
         <Ionicons name="add" size={28} color="white" />
       </TouchableOpacity>
 
-      {/* Modal */}
-      <Modal visible={modalVisible} animationType="slide">
-        <View style={styles.modal}>
-          <Text style={styles.modalTitle}>Add Expense</Text>
+      {/* Improved Modal */}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={styles.modalBackdrop}
+              activeOpacity={1}
+              onPress={() => setModalVisible(false)}
+            />
+            <View style={styles.modalContent}>
+              {/* Header */}
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Add Expense</Text>
+                <TouchableOpacity
+                  onPress={() => setModalVisible(false)}
+                  style={styles.closeButton}
+                >
+                  <Ionicons name="close" size={24} color={theme === "dark" ? "#fff" : "#000"} />
+                </TouchableOpacity>
+              </View>
 
-          <TextInput
-            placeholder="Title"
-            style={styles.input}
-            value={title}
-            onChangeText={setTitle}
-          />
-          <TextInput
-            placeholder="Amount"
-            style={styles.input}
-            keyboardType="numeric"
-            value={amount}
-            onChangeText={setAmount}
-          />
-          <TextInput
-            placeholder="Category (optional)"
-            style={styles.input}
-            value={category}
-            onChangeText={setCategory}
-          />
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {/* Title Input */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>What did you spend on?</Text>
+                  <TextInput
+                    placeholder="e.g. Coffee, Lunch, Bus ticket..."
+                    style={styles.titleInput}
+                    value={title}
+                    onChangeText={setTitle}
+                    maxLength={50}
+                    autoFocus={true}
+                  />
+                </View>
 
-          {saving && <ActivityIndicator size="large" color="#007AFF" />}
+                {/* Amount Input */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Amount</Text>
+                  <View style={styles.amountContainer}>
+                    <Text style={styles.currencySymbol}>€</Text>
+                    <TextInput
+                      placeholder="0.00"
+                      style={styles.amountInput}
+                      keyboardType="numeric"
+                      value={amount}
+                      onChangeText={(text) => {
+                        // Allow only numbers and decimal point
+                        const cleaned = text.replace(/[^0-9.]/g, '');
+                        // Ensure only one decimal point
+                        const parts = cleaned.split('.');
+                        const formatted = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
+                        setAmount(formatted);
+                      }}
+                      maxLength={10}
+                    />
+                  </View>
 
-          <TouchableOpacity
-            style={[styles.saveBtn, saving && { opacity: 0.6 }]}
-            onPress={handleAddExpense}
-            disabled={saving}
-          >
-            <Text style={styles.saveText}>Save</Text>
-          </TouchableOpacity>
+                  {/* Amount Presets */}
+                  <View style={styles.presetContainer}>
+                    <Text style={styles.presetLabel}>Quick amounts:</Text>
+                    <View style={styles.presetButtons}>
+                      {amountPresets.map((preset) => (
+                        <TouchableOpacity
+                          key={preset}
+                          style={styles.presetButton}
+                          onPress={() => handleAmountPreset(preset)}
+                        >
+                          <Text style={styles.presetText}>€{preset}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                </View>
 
-          <TouchableOpacity
-            onPress={() => setModalVisible(false)}
-            style={styles.cancelBtn}
-          >
-            <Text>Cancel</Text>
-          </TouchableOpacity>
-        </View>
+                {/* Category Selection */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Category</Text>
+                  <View style={styles.categoryGrid}>
+                    {categories.map((cat) => (
+                      <TouchableOpacity
+                        key={cat.id}
+                        style={[
+                          styles.categoryButton,
+                          selectedCategory?.id === cat.id && styles.categoryButtonSelected
+                        ]}
+                        onPress={() => handleCategorySelect(cat)}
+                      >
+                        <View style={[styles.categoryIcon, { backgroundColor: cat.color + '20' }]}>
+                          <Ionicons name={cat.icon} size={20} color={cat.color} />
+                        </View>
+                        <Text style={[
+                          styles.categoryName,
+                          selectedCategory?.id === cat.id && styles.categoryNameSelected
+                        ]}>
+                          {cat.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              </ScrollView>
+
+              {/* Save Button */}
+              <View style={styles.modalFooter}>
+                {saving ? (
+                  <View style={styles.savingContainer}>
+                    <ActivityIndicator size="small" color="#007AFF" />
+                    <Text style={styles.savingText}>Saving...</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={[
+                      styles.saveButton,
+                      (!title.trim() || !amount) && styles.saveButtonDisabled
+                    ]}
+                    onPress={handleAddExpense}
+                    disabled={!title.trim() || !amount}
+                  >
+                    <Ionicons name="checkmark" size={20} color="white" />
+                    <Text style={styles.saveButtonText}>Add Expense</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
