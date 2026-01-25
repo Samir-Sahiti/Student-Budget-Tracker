@@ -43,7 +43,12 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
-    await signOut(auth);
+    try {
+      await signOut(auth);
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
   };
 
   return (

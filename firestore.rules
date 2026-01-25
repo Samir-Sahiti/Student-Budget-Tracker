@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can only access their own data
+    match /expenses/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
+
+    match /income/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
+
+    match /subscriptions/{document} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.user_id;
+      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.user_id;
+    }
+  }
+}
