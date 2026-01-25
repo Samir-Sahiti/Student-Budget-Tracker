@@ -296,6 +296,14 @@ const GlobalStyles = (theme = "light") => {
       marginBottom: 8,
     },
 
+    categoryIconSmall: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+
     categoryName: {
       fontSize: 12,
       fontWeight: '500',

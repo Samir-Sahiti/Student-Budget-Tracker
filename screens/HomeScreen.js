@@ -50,7 +50,7 @@ export default function HomeScreen({ refreshTrigger }) {
         amount: amount,
         color: colors[index % colors.length],
         legendFontColor: theme === 'dark' ? '#fff' : '#000',
-        legendFontSize: 12,
+        legendFontSize: 14,
       }));
       setChartData(chartDataArray);
       setTotalIncome(
@@ -117,22 +117,26 @@ export default function HomeScreen({ refreshTrigger }) {
           {chartData.length > 0 && (
             <View style={styles.chartContainer}>
               <Text style={[styles.title, { marginBottom: 10 }]}>Spending Breakdown</Text>
-              <PieChart
-                data={chartData}
-                width={Dimensions.get('window').width - 40}
-                height={200}
-                chartConfig={{
-                  backgroundColor: theme === 'dark' ? '#121212' : '#fff',
-                  backgroundGradientFrom: theme === 'dark' ? '#121212' : '#fff',
-                  backgroundGradientTo: theme === 'dark' ? '#121212' : '#fff',
-                  color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
-                  labelColor: (opacity = 1) => theme === 'dark' ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
-                }}
-                accessor="amount"
-                backgroundColor="transparent"
-                paddingLeft="15"
-                absolute
-              />
+              <View style={{ alignItems: 'center', width: '100%' }}>
+                <View style={{ maxWidth: 600, width: '100%' }}>
+                  <PieChart
+                    data={chartData}
+                    width={Math.min(Dimensions.get('window').width - 40, 600)}
+                    height={220}
+                    chartConfig={{
+                      backgroundColor: theme === 'dark' ? '#121212' : '#fff',
+                      backgroundGradientFrom: theme === 'dark' ? '#121212' : '#fff',
+                      backgroundGradientTo: theme === 'dark' ? '#121212' : '#fff',
+                      color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+                      labelColor: (opacity = 1) => theme === 'dark' ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
+                    }}
+                    accessor="amount"
+                    backgroundColor="transparent"
+                    paddingLeft="15"
+                    absolute
+                  />
+                </View>
+              </View>
             </View>
           )}
 

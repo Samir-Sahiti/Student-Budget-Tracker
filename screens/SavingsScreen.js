@@ -12,6 +12,7 @@ import {
   StyleSheet,
   ProgressBarAndroid,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from "@expo/vector-icons";
@@ -164,125 +165,91 @@ export default function SavingsScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>Savings Goals</Text>
+    <View style={styles.container}>
+      {/* Savings Goals List */}
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <Text style={styles.title}>Savings Goals</Text>
 
-      {loading ? (
-        <ActivityIndicator size="large" color="#007AFF" />
-      ) : goals.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="wallet-outline" size={64} color={isDark ? "#666" : "#ccc"} />
-          <Text style={[styles.emptyText, { color: isDark ? "#888" : "#666" }]}>
-            No savings goals yet
-          </Text>
-          <Text style={[styles.emptySubtext, { color: isDark ? "#666" : "#999" }]}>
-            Set targets and start saving for your dreams
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={goals}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => {
-            const progress = getProgressPercentage(item.current_amount, item.target_amount);
-            const daysRemaining = getDaysRemaining(item.deadline);
+        {loading ? (
+          <ActivityIndicator size="large" color="#007AFF" />
+        ) : goals.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="wallet-outline" size={64} color={isDark ? "#666" : "#ccc"} />
+            <Text style={[styles.emptyText, { color: isDark ? "#888" : "#666" }]}>
+              No savings goals yet
+            </Text>
+            <Text style={[styles.emptySubtext, { color: isDark ? "#666" : "#999" }]}>
+              Set targets and start saving for your dreams
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={goals}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => {
+              const progress = getProgressPercentage(item.current_amount, item.target_amount);
+              const daysRemaining = getDaysRemaining(item.deadline);
 
-            return (
-              <View style={[styles.goalCard, { backgroundColor: isDark ? "#1E1E1E" : "#f9f9f9" }]}>
-                <View style={styles.goalHeader}>
-                  <View style={styles.goalInfo}>
-                    <Text style={[styles.goalTitle, { color: isDark ? "#fff" : "#000" }]}>
-                      {item.title}
-                    </Text>
-                    {item.description ? (
-                      <Text style={[styles.goalDescription, { color: isDark ? "#888" : "#666" }]}>
-                        {item.description}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.goalActions}>
-                    {item.is_completed && (
-                      <View style={styles.completedBadge}>
-                        <Ionicons name="checkmark-circle" size={16} color="#34C759" />
-                      </View>
-                    )}
-                    <TouchableOpacity
-                      onPress={() => handleDeleteGoal(item.id)}
-                      style={styles.deleteBtn}
-                      disabled={deletingId === item.id}
-                    >
-                      {deletingId === item.id ? (
-                        <ActivityIndicator size="small" color="#FF3B30" />
-                      ) : (
-                        <Ionicons name="trash-outline" size={20} color="#FF3B30" />
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                <View style={styles.progressSection}>
-                  <View style={styles.amountsRow}>
-                    <Text style={[styles.currentAmount, { color: isDark ? "#fff" : "#000" }]}>
-                      {formatCurrency(item.current_amount)}
-                    </Text>
-                    <Text style={[styles.targetAmount, { color: isDark ? "#888" : "#666" }]}>
-                      of {formatCurrency(item.target_amount)}
-                    </Text>
+              return (
+                <View style={[styles.rowContainer, { alignItems: 'center' }]}>
+                  <View style={[styles.categoryIconSmall, { backgroundColor: "#34C759" + "20", marginRight: 12 }]}>
+                    <Ionicons name="wallet-outline" size={20} color="#34C759" />
                   </View>
 
-                  <View style={styles.progressBarContainer}>
-                    {Platform.OS === 'android' ? (
-                      <ProgressBarAndroid
-                        styleAttr="Horizontal"
-                        indeterminate={false}
-                        progress={progress / 100}
-                        color="#007AFF"
-                        style={styles.progressBar}
-                      />
-                    ) : (
-                      <View style={styles.progressBar}>
-                        <View
-                          style={[
-                            styles.progressFill,
-                            { width: `${progress}%` }
-                          ]}
-                        />
-                      </View>
-                    )}
-                    <Text style={[styles.progressText, { color: isDark ? "#888" : "#666" }]}>
-                      {progress.toFixed(1)}%
-                    </Text>
-                  </View>
-                </View>
+                  <View style={styles.card}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                      <Text style={styles.cardTitle}>{item.title}</Text>
+                      {item.is_completed && <Ionicons name="checkmark-circle" size={16} color="#34C759" />}
+                    </View>
 
-                <View style={styles.goalFooter}>
-                  {daysRemaining !== null && (
-                    <Text style={[styles.daysRemaining, {
-                      color: daysRemaining > 0 ? (isDark ? "#888" : "#666") : "#FF3B30"
-                    }]}>
-                      {daysRemaining > 0 ? `${daysRemaining} days left` : "Deadline passed"}
-                    </Text>
-                  )}
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+                      <Text style={[styles.amount, { fontSize: 14 }]}>{formatCurrency(item.current_amount)}</Text>
+                      <Text style={{ color: isDark ? '#666' : '#999', fontSize: 12 }}>of {formatCurrency(item.target_amount)}</Text>
+                    </View>
+
+                    {/* Tiny Progress Bar */}
+                    <View style={{ height: 4, backgroundColor: isDark ? '#333' : '#eee', borderRadius: 2, marginTop: 6, width: '90%' }}>
+                      <View style={{
+                        height: '100%',
+                        backgroundColor: item.current_amount >= item.target_amount ? '#34C759' : '#007AFF',
+                        width: `${Math.min(progress, 100)}%`,
+                        borderRadius: 2
+                      }} />
+                    </View>
+                  </View>
+
                   <TouchableOpacity
-                    style={[styles.addMoneyBtn, { backgroundColor: "#34C759" }]}
+                    style={[styles.addMoneyBtn, { backgroundColor: "#34C759", marginRight: 8, padding: 8, borderRadius: 20, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }]}
                     onPress={() => {
                       setSelectedGoal(item);
                       setAddMoneyModalVisible(true);
                     }}
                   >
-                    <Ionicons name="add" size={16} color="white" />
-                    <Text style={styles.addMoneyText}>Add Money</Text>
+                    <Ionicons name="add" size={20} color="white" />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => handleDeleteGoal(item.id)}
+                    style={styles.deleteBtn}
+                    disabled={deletingId === item.id}
+                  >
+                    {deletingId === item.id ? (
+                      <ActivityIndicator size="small" color="#FF3B30" />
+                    ) : (
+                      <Ionicons name="trash-outline" size={24} color="#FF3B30" />
+                    )}
                   </TouchableOpacity>
                 </View>
-              </View>
-            );
-          }}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={false}
-        />
-      )}
+              );
+            }}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={false}
+          />
+        )}
+        <View style={{ height: 80 }} />
+      </ScrollView>
 
-      {/* Add Goal Button */}
+      {/* Add Goal Button - Floating at bottom right */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: "#007AFF" }]}
         onPress={() => setModalVisible(true)}
@@ -291,140 +258,155 @@ export default function SavingsScreen() {
       </TouchableOpacity>
 
       {/* Add Goal Modal */}
-      <Modal visible={modalVisible} animationType="slide">
-        <ScrollView style={[styles.modal, { backgroundColor: isDark ? "#000" : "#fff" }]}>
-          <Text style={[styles.modalTitle, { color: isDark ? "#fff" : "#000" }]}>
-            Create Savings Goal
-          </Text>
-
-          {/* Title */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Goal Title</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-              placeholder="e.g., Vacation Fund, Emergency Savings"
-              placeholderTextColor={isDark ? "#888" : "#666"}
-              value={title}
-              onChangeText={setTitle}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={styles.modalBackdrop}
+              activeOpacity={1}
+              onPress={() => setModalVisible(false)}
             />
-          </View>
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Create Savings Goal</Text>
+                <TouchableOpacity
+                  onPress={() => setModalVisible(false)}
+                  style={styles.closeButton}
+                >
+                  <Ionicons name="close" size={24} color={isDark ? "#fff" : "#000"} />
+                </TouchableOpacity>
+              </View>
 
-          {/* Target Amount */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Target Amount</Text>
-            <View style={styles.amountContainer}>
-              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>€</Text>
-              <TextInput
-                style={[styles.amountInput, { color: isDark ? "#fff" : "#000" }]}
-                placeholder="0.00"
-                placeholderTextColor={isDark ? "#888" : "#666"}
-                keyboardType="numeric"
-                value={targetAmount}
-                onChangeText={(text) => {
-                  const cleaned = text.replace(/[^0-9.]/g, '');
-                  const parts = cleaned.split('.');
-                  const formatted = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
-                  setTargetAmount(formatted);
-                }}
-                maxLength={10}
-              />
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {/* Title */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Goal Title</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", color: isDark ? "#fff" : "#000", borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                    placeholder="e.g., Vacation Fund, Emergency Savings"
+                    placeholderTextColor={isDark ? "#888" : "#666"}
+                    value={title}
+                    onChangeText={setTitle}
+                  />
+                </View>
+
+                {/* Target Amount */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Target Amount</Text>
+                  <View style={styles.amountContainer}>
+                    <Text style={styles.currencySymbol}>€</Text>
+                    <TextInput
+                      style={styles.amountInput}
+                      placeholder="0.00"
+                      placeholderTextColor={isDark ? "#888" : "#666"}
+                      keyboardType="numeric"
+                      value={targetAmount}
+                      onChangeText={(text) => {
+                        const cleaned = text.replace(/[^0-9.]/g, '');
+                        const parts = cleaned.split('.');
+                        const formatted = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
+                        setTargetAmount(formatted);
+                      }}
+                      maxLength={10}
+                    />
+                  </View>
+                </View>
+
+                {/* Description */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Description (Optional)</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", color: isDark ? "#fff" : "#000", borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                    placeholder="What's this savings goal for?"
+                    placeholderTextColor={isDark ? "#888" : "#666"}
+                    multiline
+                    numberOfLines={3}
+                    value={description}
+                    onChangeText={setDescription}
+                  />
+                </View>
+
+                {/* Deadline */}
+                <View style={styles.inputGroup}>
+                  <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Target Date (Optional)</Text>
+                  {Platform.OS === 'web' ? (
+                    <TextInput
+                      style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", color: isDark ? "#fff" : "#000", borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                      placeholder="YYYY-MM-DD"
+                      value={webDeadline}
+                      onChangeText={(text) => {
+                        setWebDeadline(text);
+                        if (text === "") {
+                          setDeadline(null);
+                        } else if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+                          const d = new Date(text);
+                          if (!isNaN(d.getTime())) {
+                            setDeadline(d);
+                          }
+                        }
+                      }}
+                    />
+                  ) : (
+                    <View>
+                      <TouchableOpacity
+                        style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", justifyContent: 'center', borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                        onPress={() => setShowDatePicker(true)}
+                      >
+                        <Text style={{ color: deadline ? (isDark ? "#fff" : "#000") : (isDark ? "#888" : "#666") }}>
+                          {deadline ? deadline.toLocaleDateString() : 'Select Date'}
+                        </Text>
+                      </TouchableOpacity>
+                      {showDatePicker && (
+                        <DateTimePicker
+                          value={deadline || new Date()}
+                          mode="date"
+                          display="default"
+                          onChange={(event, selectedDate) => {
+                            setShowDatePicker(false);
+                            if (selectedDate) setDeadline(selectedDate);
+                          }}
+                        />
+                      )}
+                    </View>
+                  )}
+                </View>
+
+                {/* Buttons */}
+                <View style={styles.modalFooter}>
+                  {saving ? (
+                    <View style={styles.savingContainer}>
+                      <ActivityIndicator size="large" color="#007AFF" />
+                      <Text style={styles.savingText}>Creating goal...</Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.saveButton, { backgroundColor: "#007AFF" }]}
+                      onPress={handleAddGoal}
+                      disabled={!title || !targetAmount}
+                    >
+                      <Ionicons name="checkmark" size={20} color="white" />
+                      <Text style={styles.saveButtonText}>Create Goal</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </ScrollView>
             </View>
           </View>
-
-          {/* Description */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Description (Optional)</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-              placeholder="What's this savings goal for?"
-              placeholderTextColor={isDark ? "#888" : "#666"}
-              multiline
-              numberOfLines={3}
-              value={description}
-              onChangeText={setDescription}
-            />
-          </View>
-
-          {/* Deadline */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Target Date (Optional)</Text>
-            {Platform.OS === 'web' ? (
-              <TextInput
-                style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-                placeholder="YYYY-MM-DD"
-                value={webDeadline}
-                onChangeText={(text) => {
-                  setWebDeadline(text);
-                  if (text === "") {
-                    setDeadline(null);
-                  } else if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-                    const d = new Date(text);
-                    if (!isNaN(d.getTime())) {
-                      setDeadline(d);
-                    }
-                  }
-                }}
-              />
-            ) : (
-              <View>
-                <TouchableOpacity
-                  style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2" }]}
-                  onPress={() => setShowDatePicker(true)}
-                >
-                  <Text style={{ color: deadline ? (isDark ? "#fff" : "#000") : (isDark ? "#888" : "#666") }}>
-                    {deadline ? deadline.toLocaleDateString() : 'Select Date'}
-                  </Text>
-                </TouchableOpacity>
-                {showDatePicker && (
-                  <DateTimePicker
-                    value={deadline || new Date()}
-                    mode="date"
-                    display="default"
-                    onChange={(event, selectedDate) => {
-                      setShowDatePicker(false);
-                      if (selectedDate) setDeadline(selectedDate);
-                    }}
-                  />
-                )}
-              </View>
-            )}
-          </View>
-
-          {/* Buttons */}
-          <View style={styles.modalFooter}>
-            {saving ? (
-              <View style={styles.savingContainer}>
-                <ActivityIndicator size="large" color="#007AFF" />
-                <Text style={styles.savingText}>Creating goal...</Text>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={[styles.saveButton, { backgroundColor: "#007AFF" }]}
-                onPress={handleAddGoal}
-                disabled={!title || !targetAmount}
-              >
-                <Ionicons name="checkmark" size={20} color="white" />
-                <Text style={styles.saveButtonText}>Create Goal</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <TouchableOpacity
-            onPress={() => {
-              setModalVisible(false);
-              resetForm();
-            }}
-            style={styles.cancelBtn}
-          >
-            <Text style={{ color: isDark ? "#fff" : "#000" }}>Cancel</Text>
-          </TouchableOpacity>
-        </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
 
-      {/* Add Money Modal */}
-      <Modal visible={addMoneyModalVisible} animationType="fade">
-        <View style={[styles.addMoneyModal, { backgroundColor: isDark ? "#000" : "#fff" }]}>
-          <View style={[styles.addMoneyCard, { backgroundColor: isDark ? "#1E1E1E" : "#fff" }]}>
+      {/* Add Money Modal - Keeping minimal but can upgrade if needed */}
+      <Modal visible={addMoneyModalVisible} animationType="fade" transparent={true}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.addMoneyCard, { backgroundColor: isDark ? "#1E1E1E" : "#fff", width: '90%', top: '30%', position: 'absolute', alignSelf: 'center' }]}>
             <Text style={[styles.addMoneyTitle, { color: isDark ? "#fff" : "#000" }]}>
               Add Money to Goal
             </Text>
@@ -474,6 +456,6 @@ export default function SavingsScreen() {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }

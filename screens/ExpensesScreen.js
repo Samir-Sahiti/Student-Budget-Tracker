@@ -13,7 +13,7 @@ import {
   KeyboardAvoidingView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { getExpenses, addExpense, deleteExpense } from "../services/database";
+import { getExpenses, addExpense, deleteExpense, getBudgets } from "../services/database";
 import { ThemeContext } from "../contexts/ThemeContext";
 import GlobalStyles from "../styles/GlobalStyles";
 
@@ -89,6 +89,59 @@ export default function ExpensesScreen({ onUpdateDashboard }) {
     }
 
     setSaving(true);
+    try {
+      // Check budget first
+      const currentAmount = Number(amount);
+      const budgets = await getBudgets();
+      const budgetForCategory = budgets.find(b => b.category === (category || "Uncategorized"));
+
+      if (budgetForCategory) {
+        // Calculate current monthly total for this category
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+        const monthlyExpenses = expenses
+          .filter(e => {
+            const expDate = e.date.seconds ? new Date(e.date.seconds * 1000) : new Date(e.date);
+            return e.category === (category || "Uncategorized") && expDate >= startOfMonth;
+          })
+          .reduce((sum, e) => sum + Number(e.amount), 0);
+
+        const newTotal = monthlyExpenses + currentAmount;
+
+        if (newTotal > budgetForCategory.monthly_limit) {
+          if (Platform.OS === "web") {
+            const confirmed = confirm(`This expense exceeds your monthly budget of €${budgetForCategory.monthly_limit} for ${category}.\n\nCurrent: €${monthlyExpenses}\nNew Total: €${newTotal}\n\nDo you still want to proceed?`);
+            if (!confirmed) {
+              setSaving(false);
+              return;
+            }
+          } else {
+            // Mobile alert logic would go here, but we need to await user input which is tricky in this flow without refactoring to a separate function or using a custom modal.
+            // For simplicity in this iteration, we'll assume web-first or standard alert (which is async-ish in RN but doesn't block execution effectively in a linear script without Promise wrapper).
+            // Actually, Alert.alert is non-blocking. We need to wrap it.
+            return new Promise((resolve) => {
+              Alert.alert(
+                "Budget Exceeded",
+                `This expense exceeds your budget of €${budgetForCategory.monthly_limit}.\nProceed anyway?`,
+                [
+                  { text: "Cancel", onPress: () => { setSaving(false); resolve(); }, style: "cancel" },
+                  { text: "Proceed", onPress: async () => { await proceedToAdd(); resolve(); } }
+                ]
+              );
+            });
+          }
+        }
+      }
+
+      await proceedToAdd();
+    } catch (error) {
+      Alert.alert("Error adding expense", error.message || "Try again later");
+      setSaving(false);
+    }
+  };
+
+  const proceedToAdd = async () => {
     try {
       await addExpense({
         title: title.trim(),

@@ -106,7 +106,12 @@ export default function SettingsScreen() {
     };
 
     if (Platform.OS === "web") {
-      if (confirm("Delete this budget?")) proceed();
+      // Use setTimeout to allow the UI to update before confirming (if needed)
+      // but standard confirm blocks content thread. The issue might be rendering state change during loop
+      // Simplified approach:
+      if (window.confirm("Delete this budget?")) {
+        await proceed();
+      }
     } else {
       Alert.alert(
         "Delete Budget",

@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from "@expo/vector-icons";
@@ -22,6 +23,12 @@ import {
 } from "../services/database";
 import { ThemeContext } from "../contexts/ThemeContext";
 import GlobalStyles from "../styles/GlobalStyles";
+
+const formatDate = (date) => {
+  if (!date) return "—";
+  if (date.seconds) return new Date(date.seconds * 1000).toLocaleDateString();
+  return new Date(date).toLocaleDateString();
+};
 
 export default function RecurringScreen() {
   const { theme } = useContext(ThemeContext);
@@ -163,45 +170,53 @@ export default function RecurringScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <Text style={[styles.title, { color: isDark ? "#fff" : "#000" }]}>Recurring Transactions</Text>
+    <View style={styles.container}>
+      {/* Recurring Transactions List */}
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <Text style={[styles.title, { color: isDark ? "#fff" : "#000" }]}>Recurring Transactions</Text>
 
-      {loading ? (
-        <ActivityIndicator size="large" color="#007AFF" />
-      ) : recurring.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Ionicons name="repeat-outline" size={64} color={isDark ? "#666" : "#ccc"} />
-          <Text style={[styles.emptyText, { color: isDark ? "#888" : "#666" }]}>
-            No recurring transactions yet
-          </Text>
-          <Text style={[styles.emptySubtext, { color: isDark ? "#666" : "#999" }]}>
-            Set up automatic income or expenses
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={recurring}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={[styles.recurringCard, { backgroundColor: isDark ? "#1E1E1E" : "#f9f9f9" }]}>
-              <View style={styles.recurringHeader}>
-                <View style={styles.recurringInfo}>
-                  <Text style={[styles.recurringTitle, { color: isDark ? "#fff" : "#000" }]}>
-                    {item.title}
-                  </Text>
-                  <Text style={[styles.recurringCategory, { color: isDark ? "#888" : "#666" }]}>
+        {loading ? (
+          <ActivityIndicator size="large" color="#007AFF" />
+        ) : recurring.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="repeat-outline" size={64} color={isDark ? "#666" : "#ccc"} />
+            <Text style={[styles.emptyText, { color: isDark ? "#888" : "#666" }]}>
+              No recurring transactions yet
+            </Text>
+            <Text style={[styles.emptySubtext, { color: isDark ? "#666" : "#999" }]}>
+              Set up automatic income or expenses
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={recurring}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <View style={[styles.rowContainer, { alignItems: 'center' }]}>
+                <View style={[styles.categoryIconSmall, { backgroundColor: "#007AFF" + "20", marginRight: 12 }]}>
+                  <Ionicons name={getFrequencyIcon(item.frequency)} size={20} color="#007AFF" />
+                </View>
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>{item.title}</Text>
+                  <Text style={styles.cardSub}>
                     {item.category} • {item.frequency}
                   </Text>
+                  <Text style={[styles.amount, {
+                    color: item.type === 'income' ? "#34C759" : "#FF3B30",
+                    marginTop: 4
+                  }]}>
+                    {item.type === 'income' ? '+' : '-'}€{item.amount.toFixed(2)}
+                  </Text>
                 </View>
-                <View style={styles.recurringActions}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <TouchableOpacity
                     onPress={() => handleToggleActive(item)}
-                    style={[styles.activeToggle, item.is_active && styles.activeToggleOn]}
+                    style={{ marginRight: 8 }}
                   >
                     <Ionicons
-                      name={item.is_active ? "checkmark-circle" : "close-circle"}
-                      size={20}
-                      color={item.is_active ? "#34C759" : "#FF3B30"}
+                      name={item.is_active ? "checkmark-circle" : "ellipse-outline"}
+                      size={24}
+                      color={item.is_active ? "#34C759" : (isDark ? "#555" : "#ccc")}
                     />
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -212,29 +227,20 @@ export default function RecurringScreen() {
                     {deletingId === item.id ? (
                       <ActivityIndicator size="small" color="#FF3B30" />
                     ) : (
-                      <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                      <Ionicons name="trash-outline" size={24} color="#FF3B30" />
                     )}
                   </TouchableOpacity>
                 </View>
               </View>
-              <View style={styles.recurringFooter}>
-                <Text style={[styles.recurringAmount, {
-                  color: item.type === 'income' ? "#34C759" : "#FF3B30"
-                }]}>
-                  {item.type === 'income' ? '+' : '-'}€{item.amount.toFixed(2)}
-                </Text>
-                <Text style={[styles.recurringDate, { color: isDark ? "#888" : "#666" }]}>
-                  Started: {new Date(item.start_date.seconds * 1000).toLocaleDateString()}
-                </Text>
-              </View>
-            </View>
-          )}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={false}
-        />
-      )}
+            )}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={false}
+          />
+        )}
+        <View style={{ height: 80 }} />
+      </ScrollView>
 
-      {/* Add Button */}
+      {/* Add Button - Floating at bottom right */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: "#007AFF" }]}
         onPress={() => setModalVisible(true)}
@@ -243,188 +249,200 @@ export default function RecurringScreen() {
       </TouchableOpacity>
 
       {/* Add Modal */}
-      <Modal visible={modalVisible} animationType="slide">
-        <ScrollView style={[styles.modal, { backgroundColor: isDark ? "#000" : "#fff" }]}>
-          <Text style={[styles.modalTitle, { color: isDark ? "#fff" : "#000" }]}>
-            Add Recurring Transaction
-          </Text>
-
-          {/* Type Selection */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Type</Text>
-            <View style={styles.typeSelector}>
-              {typeOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.typeOption,
-                    { borderColor: isDark ? "#444" : "#ddd" },
-                    type === option.value && { backgroundColor: option.color + "20", borderColor: option.color }
-                  ]}
-                  onPress={() => setType(option.value)}
-                >
-                  <Text style={[
-                    styles.typeOptionText,
-                    { color: type === option.value ? option.color : (isDark ? "#888" : "#666") }
-                  ]}>
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          {/* Title */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Title</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-              placeholder="Transaction title"
-              placeholderTextColor={isDark ? "#888" : "#666"}
-              value={title}
-              onChangeText={setTitle}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={styles.modalBackdrop}
+              activeOpacity={1}
+              onPress={() => setModalVisible(false)}
             />
-          </View>
-
-          {/* Amount */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Amount</Text>
-            <View style={[styles.amountContainer, { borderColor: isDark ? "#444" : "#ddd" }]}>
-              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>€</Text>
-              <TextInput
-                style={[styles.amountInput, { color: isDark ? "#fff" : "#000" }]}
-                placeholder="0.00"
-                placeholderTextColor={isDark ? "#888" : "#666"}
-                keyboardType="numeric"
-                value={amount}
-                onChangeText={(text) => {
-                  const cleaned = text.replace(/[^0-9.]/g, '');
-                  const parts = cleaned.split('.');
-                  const formatted = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
-                  setAmount(formatted);
-                }}
-                maxLength={10}
-              />
-            </View>
-          </View>
-
-          {/* Category */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Category</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-              placeholder="Category"
-              placeholderTextColor={isDark ? "#888" : "#666"}
-              value={category}
-              onChangeText={setCategory}
-            />
-          </View>
-
-          {/* Frequency */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Frequency</Text>
-            <View style={styles.frequencySelector}>
-              {frequencyOptions.map((option) => (
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Add Recurring Transaction</Text>
                 <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.frequencyOption,
-                    { borderColor: isDark ? "#444" : "#ddd" },
-                    frequency === option.value && styles.frequencyOptionSelected
-                  ]}
-                  onPress={() => setFrequency(option.value)}
+                  onPress={() => setModalVisible(false)}
+                  style={styles.closeButton}
                 >
-                  <Ionicons
-                    name={getFrequencyIcon(option.value)}
-                    size={16}
-                    color={frequency === option.value ? "#007AFF" : (isDark ? "#888" : "#666")}
-                  />
-                  <Text style={[
-                    styles.frequencyOptionText,
-                    frequency === option.value && styles.frequencyOptionTextSelected
-                  ]}>
-                    {option.label}
-                  </Text>
+                  <Ionicons name="close" size={24} color={isDark ? "#fff" : "#000"} />
                 </TouchableOpacity>
-              ))}
-            </View>
-          </View>
+              </View>
 
-          {/* Start Date */}
-          <View style={styles.inputGroup}>
-            <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Start Date</Text>
-            {Platform.OS === 'web' ? (
-              <TextInput
-                style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-                placeholder="YYYY-MM-DD"
-                value={webStartDate}
-                onChangeText={(text) => {
-                  setWebStartDate(text);
-                  // Only update actual date if valid YYYY-MM-DD format
-                  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-                    const d = new Date(text);
-                    if (!isNaN(d.getTime())) {
-                      setStartDate(d);
-                    }
-                  }
-                }}
-              />
-            ) : (
-              <View>
-                <TouchableOpacity
-                  style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2" }]}
-                  onPress={() => setShowDatePicker(true)}
-                >
-                  <Text style={{ color: isDark ? "#fff" : "#000" }}>
-                    {startDate.toLocaleDateString()}
-                  </Text>
-                </TouchableOpacity>
-                {showDatePicker && (
-                  <DateTimePicker
-                    value={startDate}
-                    mode="date"
-                    display="default"
-                    onChange={(event, selectedDate) => {
-                      setShowDatePicker(false);
-                      if (selectedDate) setStartDate(selectedDate);
-                    }}
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {/* Type Selection */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Type</Text>
+                  <View style={styles.typeSelector}>
+                    {typeOptions.map((option) => (
+                      <TouchableOpacity
+                        key={option.value}
+                        style={[
+                          styles.typeOption,
+                          { borderColor: isDark ? "#444" : "#ddd" },
+                          type === option.value && { backgroundColor: option.color + "20", borderColor: option.color }
+                        ]}
+                        onPress={() => setType(option.value)}
+                      >
+                        <Text style={[
+                          styles.typeOptionText,
+                          { color: type === option.value ? option.color : (isDark ? "#888" : "#666") }
+                        ]}>
+                          {option.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Title */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Title</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", color: isDark ? "#fff" : "#000", borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                    placeholder="Transaction title"
+                    placeholderTextColor={isDark ? "#888" : "#666"}
+                    value={title}
+                    onChangeText={setTitle}
                   />
+                </View>
+
+                {/* Amount */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Amount</Text>
+                  <View style={styles.amountContainer}>
+                    <Text style={styles.currencySymbol}>€</Text>
+                    <TextInput
+                      style={styles.amountInput}
+                      placeholder="0.00"
+                      placeholderTextColor={isDark ? "#888" : "#666"}
+                      keyboardType="numeric"
+                      value={amount}
+                      onChangeText={(text) => {
+                        const cleaned = text.replace(/[^0-9.]/g, '');
+                        const parts = cleaned.split('.');
+                        const formatted = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
+                        setAmount(formatted);
+                      }}
+                      maxLength={10}
+                    />
+                  </View>
+                </View>
+
+                {/* Category */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Category</Text>
+                  <TextInput
+                    style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", color: isDark ? "#fff" : "#000", borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                    placeholder="Category"
+                    placeholderTextColor={isDark ? "#888" : "#666"}
+                    value={category}
+                    onChangeText={setCategory}
+                  />
+                </View>
+
+                {/* Frequency */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Frequency</Text>
+                  <View style={styles.frequencySelector}>
+                    {frequencyOptions.map((option) => (
+                      <TouchableOpacity
+                        key={option.value}
+                        style={[
+                          styles.frequencyOption,
+                          { borderColor: isDark ? "#444" : "#ddd" },
+                          frequency === option.value && styles.frequencyOptionSelected
+                        ]}
+                        onPress={() => setFrequency(option.value)}
+                      >
+                        <Ionicons
+                          name={getFrequencyIcon(option.value)}
+                          size={16}
+                          color={frequency === option.value ? "#007AFF" : (isDark ? "#888" : "#666")}
+                        />
+                        <Text style={[
+                          styles.frequencyOptionText,
+                          frequency === option.value && styles.frequencyOptionTextSelected
+                        ]}>
+                          {option.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Start Date */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Start Date</Text>
+                  {Platform.OS === 'web' ? (
+                    <TextInput
+                      style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", color: isDark ? "#fff" : "#000", borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                      placeholder="YYYY-MM-DD"
+                      value={webStartDate}
+                      onChangeText={(text) => {
+                        setWebStartDate(text);
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+                          const d = new Date(text);
+                          if (!isNaN(d.getTime())) {
+                            setStartDate(d);
+                          }
+                        }
+                      }}
+                    />
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.input, { backgroundColor: isDark ? "#2c2c2e" : "#f8f8f8", justifyContent: 'center', borderWidth: 1, borderColor: isDark ? "#444" : "#ddd" }]}
+                      onPress={() => setShowDatePicker(true)}
+                    >
+                      <Text style={{ color: isDark ? "#fff" : "#000" }}>
+                        {startDate.toLocaleDateString()}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  {showDatePicker && Platform.OS !== 'web' && (
+                    <DateTimePicker
+                      value={startDate}
+                      mode="date"
+                      display="default"
+                      onChange={(event, selectedDate) => {
+                        setShowDatePicker(false);
+                        if (selectedDate) setStartDate(selectedDate);
+                      }}
+                    />
+                  )}
+                </View>
+              </ScrollView>
+
+              {/* Buttons */}
+              <View style={styles.modalFooter}>
+                {saving ? (
+                  <View style={styles.savingContainer}>
+                    <ActivityIndicator size="large" color="#007AFF" />
+                    <Text style={styles.savingText}>Adding...</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.saveButton, { backgroundColor: type === 'income' ? "#34C759" : "#007AFF" }]}
+                    onPress={handleAddRecurring}
+                    disabled={!title || !amount || !category}
+                  >
+                    <Ionicons name="checkmark" size={20} color="white" />
+                    <Text style={styles.saveButtonText}>Add Recurring</Text>
+                  </TouchableOpacity>
                 )}
               </View>
-            )}
+            </View>
           </View>
-
-          {/* Buttons */}
-          <View style={styles.modalFooter}>
-            {saving ? (
-              <View style={styles.savingContainer}>
-                <ActivityIndicator size="large" color="#007AFF" />
-                <Text style={styles.savingText}>Adding...</Text>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={[styles.saveButton, { backgroundColor: type === 'income' ? "#34C759" : "#007AFF" }]}
-                onPress={handleAddRecurring}
-                disabled={!title || !amount || !category}
-              >
-                <Ionicons name="checkmark" size={20} color="white" />
-                <Text style={styles.saveButtonText}>Add Recurring</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <TouchableOpacity
-            onPress={() => {
-              setModalVisible(false);
-              resetForm();
-            }}
-            style={styles.cancelBtn}
-          >
-            <Text style={{ color: isDark ? "#fff" : "#000" }}>Cancel</Text>
-          </TouchableOpacity>
-        </ScrollView>
+        </KeyboardAvoidingView>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -435,124 +453,6 @@ const styles = StyleSheet.create({
   emptyContainer: { alignItems: "center", justifyContent: "center", paddingVertical: 60 },
   emptyText: { fontSize: 18, fontWeight: "600", marginTop: 16, marginBottom: 8 },
   emptySubtext: { fontSize: 14, textAlign: "center" },
-
-  recurringCard: {
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  recurringHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 12,
-  },
-  recurringInfo: { flex: 1 },
-  recurringTitle: { fontSize: 16, fontWeight: "600", marginBottom: 4 },
-  recurringCategory: { fontSize: 14 },
-  recurringActions: { flexDirection: "row", alignItems: "center" },
-  activeToggle: {
-    padding: 8,
-    borderRadius: 20,
-    backgroundColor: "rgba(255, 59, 48, 0.1)",
-    marginRight: 8,
-  },
-  activeToggleOn: { backgroundColor: "rgba(52, 199, 89, 0.1)" },
-  deleteBtn: { padding: 8 },
-
-  recurringFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  recurringAmount: { fontSize: 18, fontWeight: "bold" },
-  recurringDate: { fontSize: 12 },
-
-  fab: {
-    position: "absolute",
-    bottom: 20,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-
-  modal: { flex: 1, padding: 20, paddingTop: 60 },
-  modalTitle: { fontSize: 24, fontWeight: "bold", marginBottom: 20, textAlign: "center" },
-
-  inputGroup: { marginBottom: 20 },
-  inputLabel: { fontSize: 16, fontWeight: "600", marginBottom: 8 },
-
-  typeSelector: { flexDirection: "row", justifyContent: "space-between" },
-  typeOption: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: "center",
-    marginHorizontal: 4,
-  },
-  typeOptionText: { fontSize: 14, fontWeight: "600" },
-
-  input: {
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-  },
-
-  amountContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-  },
-  currencySymbol: { fontSize: 16, marginRight: 8 },
-  amountInput: { flex: 1, fontSize: 16, paddingVertical: 12 },
-
-  frequencySelector: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  frequencyOption: {
-    width: "48%",
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 8,
-  },
-  frequencyOptionSelected: { borderColor: "#007AFF", backgroundColor: "#007AFF10" },
-  frequencyOptionText: { fontSize: 14, marginLeft: 8 },
-  frequencyOptionTextSelected: { color: "#007AFF", fontWeight: "600" },
-
-  modalFooter: { marginTop: 20 },
-  saveButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 16,
-    borderRadius: 12,
-    shadowColor: "#007AFF",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  saveButtonText: { color: "white", fontWeight: "600", fontSize: 16, marginLeft: 8 },
-
-  savingContainer: { alignItems: "center", padding: 16 },
-  savingText: { color: "#007AFF", fontSize: 16, marginTop: 8 },
 
   cancelBtn: { alignItems: "center", padding: 16, marginTop: 10 },
 });

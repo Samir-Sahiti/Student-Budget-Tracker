@@ -61,6 +61,7 @@ export async function addSubscription({
   amount,
   billing_cycle,
   next_billing_date,
+  category,
 }) {
   const docRef = await addDoc(subscriptionsCol, {
     user_id: auth.currentUser.uid,
@@ -68,6 +69,7 @@ export async function addSubscription({
     amount,
     billing_cycle,
     next_billing_date,
+    category: category || "Other",
     created_at: serverTimestamp(),
     updated_at: serverTimestamp(),
   });
