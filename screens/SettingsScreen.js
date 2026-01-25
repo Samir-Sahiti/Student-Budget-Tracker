@@ -11,6 +11,7 @@ import {
   TextInput,
   Modal,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -93,12 +94,19 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteBudget = async (budgetId) => {
+    if (!budgetId) {
+      console.error("handleDeleteBudget: No budgetId provided");
+      return;
+    }
+
     const proceed = async () => {
       setDeletingId(budgetId);
       try {
+        console.log("Attempting to delete budget:", budgetId);
         await deleteBudget(budgetId);
-        loadBudgets();
+        await loadBudgets();
       } catch (error) {
+        console.error("Error in handleDeleteBudget:", error);
         Alert.alert("Error deleting budget", error.message || "Try again later");
       } finally {
         setDeletingId(null);
@@ -106,11 +114,8 @@ export default function SettingsScreen() {
     };
 
     if (Platform.OS === "web") {
-      // Use setTimeout to allow the UI to update before confirming (if needed)
-      // but standard confirm blocks content thread. The issue might be rendering state change during loop
-      // Simplified approach:
       if (window.confirm("Delete this budget?")) {
-        await proceed();
+        proceed();
       }
     } else {
       Alert.alert(
@@ -222,7 +227,7 @@ export default function SettingsScreen() {
                 {budget.category}
               </Text>
               <Text style={[styles.budgetAmount, { color: "#007AFF" }]}>
-                €{budget.monthly_limit.toFixed(2)}/month
+                €{(Number(budget.monthly_limit) || 0).toFixed(2)}/month
               </Text>
             </View>
             <TouchableOpacity

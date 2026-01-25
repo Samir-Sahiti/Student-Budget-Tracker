@@ -178,12 +178,22 @@ export async function setBudget({ category, monthly_limit, period = "monthly" })
 }
 
 export async function getBudgets() {
+  if (!auth.currentUser) {
+    console.log("getBudgets: No authenticated user");
+    return [];
+  }
   const q = query(budgetsCol, where("user_id", "==", auth.currentUser.uid));
   const snapshot = await getDocs(q);
   return snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
 }
 
 export async function deleteBudget(id) {
+  if (!auth.currentUser) {
+    throw new Error("User not authenticated");
+  }
+  if (!id) {
+    throw new Error("Budget ID is required for deletion");
+  }
   const docRef = doc(db, "budgets", id);
   await deleteDoc(docRef);
 }
