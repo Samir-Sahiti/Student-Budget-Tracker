@@ -192,44 +192,48 @@ export default function RecurringScreen() {
             data={recurring}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
-              <View style={[styles.rowContainer, { alignItems: 'center' }]}>
-                <View style={[styles.categoryIconSmall, { backgroundColor: "#007AFF" + "20", marginRight: 12 }]}>
-                  <Ionicons name={getFrequencyIcon(item.frequency)} size={20} color="#007AFF" />
+              <View style={[styles.card, { padding: 12, alignItems: 'center' }]}>
+                <View style={[styles.categoryIconSmall, { backgroundColor: "#007AFF" + "20", marginRight: 0 }]}>
+                  <Ionicons name={getFrequencyIcon(item.frequency)} size={24} color="#007AFF" />
                 </View>
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>{item.title}</Text>
-                  <Text style={styles.cardSub}>
+
+                <View style={styles.listItemContent}>
+                  <Text style={[styles.cardTitle, { marginBottom: 4 }]} numberOfLines={1}>{item.title}</Text>
+                  <Text style={styles.cardSub} numberOfLines={1}>
                     {item.category} • {item.frequency}
                   </Text>
+                </View>
+
+                <View style={{ alignItems: 'flex-end' }}>
                   <Text style={[styles.amount, {
                     color: item.type === 'income' ? "#34C759" : "#FF3B30",
-                    marginTop: 4
+                    marginBottom: 4
                   }]}>
                     {item.type === 'income' ? '+' : '-'}€{item.amount.toFixed(2)}
                   </Text>
-                </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <TouchableOpacity
-                    onPress={() => handleToggleActive(item)}
-                    style={{ marginRight: 8 }}
-                  >
-                    <Ionicons
-                      name={item.is_active ? "checkmark-circle" : "ellipse-outline"}
-                      size={24}
-                      color={item.is_active ? "#34C759" : (isDark ? "#555" : "#ccc")}
-                    />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => handleDeleteRecurring(item.id)}
-                    style={styles.deleteBtn}
-                    disabled={deletingId === item.id}
-                  >
-                    {deletingId === item.id ? (
-                      <ActivityIndicator size="small" color="#FF3B30" />
-                    ) : (
-                      <Ionicons name="trash-outline" size={24} color="#FF3B30" />
-                    )}
-                  </TouchableOpacity>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <TouchableOpacity
+                      onPress={() => handleToggleActive(item)}
+                      style={{ marginRight: 12 }}
+                    >
+                      <Ionicons
+                        name={item.is_active ? "checkmark-circle" : "ellipse-outline"}
+                        size={20}
+                        color={item.is_active ? "#34C759" : (isDark ? "#555" : "#ccc")}
+                      />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteRecurring(item.id)}
+                      disabled={deletingId === item.id}
+                    >
+                      {deletingId === item.id ? (
+                        <ActivityIndicator size="small" color="#FF3B30" />
+                      ) : (
+                        <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
             )}

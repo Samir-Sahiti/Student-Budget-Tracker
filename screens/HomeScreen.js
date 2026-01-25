@@ -118,23 +118,35 @@ export default function HomeScreen({ refreshTrigger }) {
             <View style={styles.chartContainer}>
               <Text style={[styles.title, { marginBottom: 10 }]}>Spending Breakdown</Text>
               <View style={{ alignItems: 'center', width: '100%' }}>
-                <View style={{ maxWidth: 600, width: '100%' }}>
+                <View style={{ alignItems: 'center', justifyContent: 'center' }}>
                   <PieChart
-                    data={chartData}
-                    width={Math.min(Dimensions.get('window').width - 40, 600)}
+                    data={chartData.map(d => ({ ...d, name: '' }))} // Hide labels on chart
+                    width={Dimensions.get('window').width - 40}
                     height={220}
                     chartConfig={{
                       backgroundColor: theme === 'dark' ? '#121212' : '#fff',
                       backgroundGradientFrom: theme === 'dark' ? '#121212' : '#fff',
                       backgroundGradientTo: theme === 'dark' ? '#121212' : '#fff',
                       color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
-                      labelColor: (opacity = 1) => theme === 'dark' ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
                     }}
                     accessor="amount"
                     backgroundColor="transparent"
-                    paddingLeft="15"
+                    paddingLeft={(Dimensions.get('window').width - 40) / 4}
+                    hasLegend={false}
                     absolute
                   />
+                </View>
+
+                {/* Custom Legend */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 20, gap: 10 }}>
+                  {chartData.map((item, index) => (
+                    <View key={index} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 10, marginBottom: 5 }}>
+                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: item.color, marginRight: 6 }} />
+                      <Text style={{ color: theme === 'dark' ? '#fff' : '#000', fontSize: 12 }}>
+                        {item.name.length > 15 ? item.name.substring(0, 15) + '...' : item.name}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
               </View>
             </View>

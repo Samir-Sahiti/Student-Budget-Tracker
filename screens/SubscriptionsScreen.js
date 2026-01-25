@@ -163,28 +163,32 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
             renderItem={({ item }) => {
               const { icon, color } = getCategoryIcon(item.category);
               return (
-                <View style={[styles.rowContainer, { alignItems: "center" }]}>
-                  <View style={[styles.categoryIconSmall, { backgroundColor: color + "20", marginRight: 12 }]}>
-                    <Ionicons name={icon} size={20} color={color} />
+                <View style={[styles.card, { padding: 12, alignItems: 'center' }]}>
+                  <View style={[styles.categoryIconSmall, { backgroundColor: color + "20", marginRight: 0 }]}>
+                    <Ionicons name={icon} size={24} color={color} />
                   </View>
-                  <View style={styles.card}>
-                    <Text style={styles.cardTitle}>{item.service_name}</Text>
-                    <Text style={styles.cardSub}>
-                      {item.billing_cycle} • Next: {formatDate(item.next_billing_date)}
+
+                  <View style={styles.listItemContent}>
+                    <Text style={[styles.cardTitle, { marginBottom: 4 }]} numberOfLines={1}>{item.service_name}</Text>
+                    <Text style={styles.cardSub} numberOfLines={1}>
+                      {item.billing_cycle} • {formatDate(item.next_billing_date)}
                     </Text>
-                    <Text style={styles.amount}>€{item.amount.toFixed(2)}</Text>
                   </View>
-                  <TouchableOpacity
-                    onPress={() => handleDelete(item.id)}
-                    style={styles.deleteBtn}
-                    disabled={deletingId === item.id}
-                  >
-                    {deletingId === item.id ? (
-                      <ActivityIndicator size="small" color="#FF3B30" />
-                    ) : (
-                      <Ionicons name="trash-outline" size={24} color="#FF3B30" />
-                    )}
-                  </TouchableOpacity>
+
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={[styles.amount, { marginBottom: 4 }]}>€{item.amount.toFixed(2)}</Text>
+                    <TouchableOpacity
+                      onPress={() => handleDelete(item.id)}
+                      disabled={deletingId === item.id}
+                      style={{ padding: 4 }}
+                    >
+                      {deletingId === item.id ? (
+                        <ActivityIndicator size="small" color="#FF3B30" />
+                      ) : (
+                        <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
               );
             }}

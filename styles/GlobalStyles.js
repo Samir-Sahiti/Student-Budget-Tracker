@@ -65,7 +65,14 @@ const GlobalStyles = (theme = "light") => {
     cardValue: {
       fontSize: 16,
       fontWeight: "bold",
-      color: isDark ? "#fff" : "#000", // 👈 fixes amounts in dark mode
+      color: isDark ? "#fff" : "#000",
+    },
+
+    listItemContent: {
+      flex: 1,
+      flexDirection: "column",
+      justifyContent: "center",
+      paddingHorizontal: 12,
     },
 
     cardTitle: {

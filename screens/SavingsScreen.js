@@ -191,24 +191,24 @@ export default function SavingsScreen() {
               const daysRemaining = getDaysRemaining(item.deadline);
 
               return (
-                <View style={[styles.rowContainer, { alignItems: 'center' }]}>
-                  <View style={[styles.categoryIconSmall, { backgroundColor: "#34C759" + "20", marginRight: 12 }]}>
-                    <Ionicons name="wallet-outline" size={20} color="#34C759" />
+                <View style={[styles.card, { padding: 12, alignItems: 'center' }]}>
+                  <View style={[styles.categoryIconSmall, { backgroundColor: "#34C759" + "20", marginRight: 0 }]}>
+                    <Ionicons name="wallet-outline" size={24} color="#34C759" />
                   </View>
 
-                  <View style={styles.card}>
+                  <View style={styles.listItemContent}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-                      <Text style={styles.cardTitle}>{item.title}</Text>
+                      <Text style={[styles.cardTitle, { flex: 1, marginRight: 4 }]} numberOfLines={1}>{item.title}</Text>
                       {item.is_completed && <Ionicons name="checkmark-circle" size={16} color="#34C759" />}
                     </View>
 
-                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginBottom: 6 }}>
                       <Text style={[styles.amount, { fontSize: 14 }]}>{formatCurrency(item.current_amount)}</Text>
                       <Text style={{ color: isDark ? '#666' : '#999', fontSize: 12 }}>of {formatCurrency(item.target_amount)}</Text>
                     </View>
 
                     {/* Tiny Progress Bar */}
-                    <View style={{ height: 4, backgroundColor: isDark ? '#333' : '#eee', borderRadius: 2, marginTop: 6, width: '90%' }}>
+                    <View style={{ height: 4, backgroundColor: isDark ? '#333' : '#eee', borderRadius: 2, width: '100%' }}>
                       <View style={{
                         height: '100%',
                         backgroundColor: item.current_amount >= item.target_amount ? '#34C759' : '#007AFF',
@@ -218,27 +218,28 @@ export default function SavingsScreen() {
                     </View>
                   </View>
 
-                  <TouchableOpacity
-                    style={[styles.addMoneyBtn, { backgroundColor: "#34C759", marginRight: 8, padding: 8, borderRadius: 20, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }]}
-                    onPress={() => {
-                      setSelectedGoal(item);
-                      setAddMoneyModalVisible(true);
-                    }}
-                  >
-                    <Ionicons name="add" size={20} color="white" />
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <TouchableOpacity
+                      style={[styles.addMoneyBtn, { backgroundColor: "#34C759", marginRight: 8, padding: 8, borderRadius: 16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }]}
+                      onPress={() => {
+                        setSelectedGoal(item);
+                        setAddMoneyModalVisible(true);
+                      }}
+                    >
+                      <Ionicons name="add" size={18} color="white" />
+                    </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => handleDeleteGoal(item.id)}
-                    style={styles.deleteBtn}
-                    disabled={deletingId === item.id}
-                  >
-                    {deletingId === item.id ? (
-                      <ActivityIndicator size="small" color="#FF3B30" />
-                    ) : (
-                      <Ionicons name="trash-outline" size={24} color="#FF3B30" />
-                    )}
-                  </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleDeleteGoal(item.id)}
+                      disabled={deletingId === item.id}
+                    >
+                      {deletingId === item.id ? (
+                        <ActivityIndicator size="small" color="#FF3B30" />
+                      ) : (
+                        <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
               );
             }}
