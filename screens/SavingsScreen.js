@@ -13,6 +13,7 @@ import {
   ProgressBarAndroid,
   Platform,
 } from "react-native";
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from "@expo/vector-icons";
 import {
   getSavingsGoals,
@@ -32,12 +33,15 @@ export default function SavingsScreen() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Form state
   const [title, setTitle] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [deadline, setDeadline] = useState("");
+  const [deadline, setDeadline] = useState(null);
+  const [webDeadline, setWebDeadline] = useState("");
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   // Add money modal
   const [addMoneyModalVisible, setAddMoneyModalVisible] = useState(false);
@@ -72,7 +76,7 @@ export default function SavingsScreen() {
         title,
         targetAmount: Number(targetAmount),
         description,
-        deadline: deadline || null,
+        deadline: deadline ? deadline.toISOString().split('T')[0] : null,
       });
 
       setModalVisible(false);
@@ -86,25 +90,34 @@ export default function SavingsScreen() {
   };
 
   const handleDeleteGoal = async (id) => {
-    Alert.alert(
-      "Delete Savings Goal",
-      "Are you sure you want to delete this savings goal?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteSavingsGoal(id);
-              loadSavingsGoals();
-            } catch (error) {
-              Alert.alert("Error", error.message || "Failed to delete");
-            }
+    const proceed = async () => {
+      setDeletingId(id);
+      try {
+        await deleteSavingsGoal(id);
+        loadSavingsGoals();
+      } catch (error) {
+        Alert.alert("Error", error.message || "Failed to delete");
+      } finally {
+        setDeletingId(null);
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (confirm("Delete this savings goal?")) proceed();
+    } else {
+      Alert.alert(
+        "Delete Savings Goal",
+        "Are you sure you want to delete this savings goal?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: proceed,
           },
-        },
-      ]
-    );
+        ]
+      );
+    }
   };
 
   const handleAddMoney = async () => {
@@ -129,7 +142,8 @@ export default function SavingsScreen() {
     setTitle("");
     setTargetAmount("");
     setDescription("");
-    setDeadline("");
+    setDeadline(null);
+    setWebDeadline("");
   };
 
   const getProgressPercentage = (current, target) => {
@@ -146,7 +160,7 @@ export default function SavingsScreen() {
   };
 
   const formatCurrency = (amount) => {
-    return `$${amount.toFixed(2)}`;
+    return `€${amount.toFixed(2)}`;
   };
 
   return (
@@ -195,8 +209,13 @@ export default function SavingsScreen() {
                     <TouchableOpacity
                       onPress={() => handleDeleteGoal(item.id)}
                       style={styles.deleteBtn}
+                      disabled={deletingId === item.id}
                     >
-                      <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                      {deletingId === item.id ? (
+                        <ActivityIndicator size="small" color="#FF3B30" />
+                      ) : (
+                        <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                      )}
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -294,7 +313,7 @@ export default function SavingsScreen() {
           <View style={styles.inputGroup}>
             <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Target Amount</Text>
             <View style={styles.amountContainer}>
-              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>$</Text>
+              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>€</Text>
               <TextInput
                 style={[styles.amountInput, { color: isDark ? "#fff" : "#000" }]}
                 placeholder="0.00"
@@ -329,13 +348,46 @@ export default function SavingsScreen() {
           {/* Deadline */}
           <View style={styles.inputGroup}>
             <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Target Date (Optional)</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={isDark ? "#888" : "#666"}
-              value={deadline}
-              onChangeText={setDeadline}
-            />
+            {Platform.OS === 'web' ? (
+              <TextInput
+                style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
+                placeholder="YYYY-MM-DD"
+                value={webDeadline}
+                onChangeText={(text) => {
+                  setWebDeadline(text);
+                  if (text === "") {
+                    setDeadline(null);
+                  } else if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+                    const d = new Date(text);
+                    if (!isNaN(d.getTime())) {
+                      setDeadline(d);
+                    }
+                  }
+                }}
+              />
+            ) : (
+              <View>
+                <TouchableOpacity
+                  style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2" }]}
+                  onPress={() => setShowDatePicker(true)}
+                >
+                  <Text style={{ color: deadline ? (isDark ? "#fff" : "#000") : (isDark ? "#888" : "#666") }}>
+                    {deadline ? deadline.toLocaleDateString() : 'Select Date'}
+                  </Text>
+                </TouchableOpacity>
+                {showDatePicker && (
+                  <DateTimePicker
+                    value={deadline || new Date()}
+                    mode="date"
+                    display="default"
+                    onChange={(event, selectedDate) => {
+                      setShowDatePicker(false);
+                      if (selectedDate) setDeadline(selectedDate);
+                    }}
+                  />
+                )}
+              </View>
+            )}
           </View>
 
           {/* Buttons */}
@@ -381,7 +433,7 @@ export default function SavingsScreen() {
             </Text>
 
             <View style={styles.amountContainer}>
-              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>$</Text>
+              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>€</Text>
               <TextInput
                 style={[styles.amountInput, { color: isDark ? "#fff" : "#000" }]}
                 placeholder="0.00"

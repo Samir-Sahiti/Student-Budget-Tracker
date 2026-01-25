@@ -10,6 +10,7 @@ import {
   ScrollView,
   TextInput,
   Modal,
+  Platform,
 } from "react-native";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const [selectedCategory, setSelectedCategory] = React.useState(null);
   const [budgetAmount, setBudgetAmount] = React.useState("");
   const [savingBudget, setSavingBudget] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState(null);
 
   // Notification state
   const [notifications, setNotifications] = React.useState({
@@ -91,25 +93,34 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteBudget = async (budgetId) => {
-    Alert.alert(
-      "Delete Budget",
-      "Are you sure you want to delete this budget?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteBudget(budgetId);
-              loadBudgets();
-            } catch (error) {
-              Alert.alert("Error deleting budget", error.message || "Try again later");
-            }
+    const proceed = async () => {
+      setDeletingId(budgetId);
+      try {
+        await deleteBudget(budgetId);
+        loadBudgets();
+      } catch (error) {
+        Alert.alert("Error deleting budget", error.message || "Try again later");
+      } finally {
+        setDeletingId(null);
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (confirm("Delete this budget?")) proceed();
+    } else {
+      Alert.alert(
+        "Delete Budget",
+        "Are you sure you want to delete this budget?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: proceed,
           },
-        },
-      ]
-    );
+        ]
+      );
+    }
   };
 
   const loadNotificationSettings = async () => {
@@ -212,8 +223,13 @@ export default function SettingsScreen() {
             <TouchableOpacity
               onPress={() => handleDeleteBudget(budget.id)}
               style={styles.deleteBudgetBtn}
+              disabled={deletingId === budget.id}
             >
-              <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+              {deletingId === budget.id ? (
+                <ActivityIndicator size="small" color="#FF3B30" />
+              ) : (
+                <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+              )}
             </TouchableOpacity>
           </View>
         ))}

@@ -11,6 +11,7 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from "@expo/vector-icons";
 import {
   getSubscriptions,
@@ -44,7 +45,10 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
   const [serviceName, setServiceName] = useState("");
   const [amount, setAmount] = useState("");
   const [billingCycle, setBillingCycle] = useState("");
-  const [nextBillingDate, setNextBillingDate] = useState("");
+  const [nextBillingDate, setNextBillingDate] = useState(new Date());
+  const [webNextBillingDate, setWebNextBillingDate] = useState(new Date().toISOString().split('T')[0]);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const fetchSubscriptions = async () => {
     setLoading(true);
@@ -77,13 +81,14 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
         service_name: serviceName,
         amount: Number(amount),
         billing_cycle: billingCycle,
-        next_billing_date: nextBillingDate,
+        next_billing_date: nextBillingDate.toISOString().split('T')[0],
       });
 
       setServiceName("");
       setAmount("");
       setBillingCycle("");
-      setNextBillingDate("");
+      setNextBillingDate(new Date());
+      setWebNextBillingDate(new Date().toISOString().split('T')[0]);
       setModalVisible(false);
 
       fetchSubscriptions();
@@ -100,6 +105,7 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
 
   const handleDelete = async (id) => {
     const proceed = async () => {
+      setDeletingId(id);
       try {
         await deleteSubscription(id);
         fetchSubscriptions();
@@ -109,6 +115,8 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
           "Error deleting subscription",
           error.message || "Try again later"
         );
+      } finally {
+        setDeletingId(null);
       }
     };
 
@@ -139,15 +147,20 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>{item.service_name}</Text>
                 <Text style={styles.cardSub}>
-  {item.billing_cycle || "—"} • Next: {formatDate(item.next_billing_date)}
-</Text> 
+                  {item.billing_cycle || "—"} • Next: {formatDate(item.next_billing_date)}
+                </Text>
                 <Text style={styles.amount}>€{item.amount.toFixed(2)}</Text>
               </View>
               <TouchableOpacity
                 onPress={() => handleDelete(item.id)}
                 style={styles.deleteBtn}
+                disabled={deletingId === item.id}
               >
-                <Ionicons name="trash-outline" size={24} color="#FF3B30" />
+                {deletingId === item.id ? (
+                  <ActivityIndicator size="small" color="#FF3B30" />
+                ) : (
+                  <Ionicons name="trash-outline" size={24} color="#FF3B30" />
+                )}
               </TouchableOpacity>
             </View>
           )}
@@ -188,12 +201,44 @@ export default function SubscriptionsScreen({ onUpdateDashboard }) {
             value={billingCycle}
             onChangeText={setBillingCycle}
           />
-          <TextInput
-            placeholder="Next billing date"
-            style={styles.input}
-            value={nextBillingDate}
-            onChangeText={setNextBillingDate}
-          />
+          {Platform.OS === 'web' ? (
+            <TextInput
+              style={styles.input}
+              placeholder="Next billing date (YYYY-MM-DD)"
+              value={webNextBillingDate}
+              onChangeText={(text) => {
+                setWebNextBillingDate(text);
+                if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+                  const d = new Date(text);
+                  if (!isNaN(d.getTime())) {
+                    setNextBillingDate(d);
+                  }
+                }
+              }}
+            />
+          ) : (
+            <View>
+              <TouchableOpacity
+                style={styles.input}
+                onPress={() => setShowDatePicker(true)}
+              >
+                <Text style={{ color: "#000", paddingVertical: 4 }}>
+                  {nextBillingDate.toLocaleDateString()}
+                </Text>
+              </TouchableOpacity>
+              {showDatePicker && (
+                <DateTimePicker
+                  value={nextBillingDate}
+                  mode="date"
+                  display="default"
+                  onChange={(event, selectedDate) => {
+                    setShowDatePicker(false);
+                    if (selectedDate) setNextBillingDate(selectedDate);
+                  }}
+                />
+              )}
+            </View>
+          )}
 
           {saving && <ActivityIndicator size="large" color="#FF9500" />}
 

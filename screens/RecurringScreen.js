@@ -10,7 +10,9 @@ import {
   Alert,
   ScrollView,
   StyleSheet,
+  Platform,
 } from "react-native";
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from "@expo/vector-icons";
 import {
   getRecurringTransactions,
@@ -30,6 +32,7 @@ export default function RecurringScreen() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -37,7 +40,9 @@ export default function RecurringScreen() {
   const [category, setCategory] = useState("");
   const [type, setType] = useState("expense");
   const [frequency, setFrequency] = useState("monthly");
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(new Date());
+  const [webStartDate, setWebStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const frequencyOptions = [
     { label: "Daily", value: "daily" },
@@ -81,7 +86,8 @@ export default function RecurringScreen() {
         category,
         type,
         frequency,
-        startDate,
+        frequency,
+        startDate: startDate.toISOString().split('T')[0],
       });
 
       setModalVisible(false);
@@ -95,25 +101,34 @@ export default function RecurringScreen() {
   };
 
   const handleDeleteRecurring = async (id) => {
-    Alert.alert(
-      "Delete Recurring Transaction",
-      "Are you sure you want to delete this recurring transaction?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteRecurringTransaction(id);
-              loadRecurringTransactions();
-            } catch (error) {
-              Alert.alert("Error", error.message || "Failed to delete");
-            }
+    const proceed = async () => {
+      setDeletingId(id);
+      try {
+        await deleteRecurringTransaction(id);
+        loadRecurringTransactions();
+      } catch (error) {
+        Alert.alert("Error", error.message || "Failed to delete");
+      } finally {
+        setDeletingId(null);
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (confirm("Delete this recurring transaction?")) proceed();
+    } else {
+      Alert.alert(
+        "Delete Recurring Transaction",
+        "Are you sure you want to delete this recurring transaction?",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Delete",
+            style: "destructive",
+            onPress: proceed,
           },
-        },
-      ]
-    );
+        ]
+      );
+    }
   };
 
   const handleToggleActive = async (item) => {
@@ -133,7 +148,8 @@ export default function RecurringScreen() {
     setCategory("");
     setType("expense");
     setFrequency("monthly");
-    setStartDate(new Date().toISOString().split('T')[0]);
+    setStartDate(new Date());
+    setWebStartDate(new Date().toISOString().split('T')[0]);
   };
 
   const getFrequencyIcon = (freq) => {
@@ -191,8 +207,13 @@ export default function RecurringScreen() {
                   <TouchableOpacity
                     onPress={() => handleDeleteRecurring(item.id)}
                     style={styles.deleteBtn}
+                    disabled={deletingId === item.id}
                   >
-                    <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                    {deletingId === item.id ? (
+                      <ActivityIndicator size="small" color="#FF3B30" />
+                    ) : (
+                      <Ionicons name="trash-outline" size={20} color="#FF3B30" />
+                    )}
                   </TouchableOpacity>
                 </View>
               </View>
@@ -200,7 +221,7 @@ export default function RecurringScreen() {
                 <Text style={[styles.recurringAmount, {
                   color: item.type === 'income' ? "#34C759" : "#FF3B30"
                 }]}>
-                  {item.type === 'income' ? '+' : '-'}${item.amount.toFixed(2)}
+                  {item.type === 'income' ? '+' : '-'}€{item.amount.toFixed(2)}
                 </Text>
                 <Text style={[styles.recurringDate, { color: isDark ? "#888" : "#666" }]}>
                   Started: {new Date(item.start_date.seconds * 1000).toLocaleDateString()}
@@ -269,7 +290,7 @@ export default function RecurringScreen() {
           <View style={styles.inputGroup}>
             <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Amount</Text>
             <View style={[styles.amountContainer, { borderColor: isDark ? "#444" : "#ddd" }]}>
-              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>$</Text>
+              <Text style={[styles.currencySymbol, { color: isDark ? "#fff" : "#000" }]}>€</Text>
               <TextInput
                 style={[styles.amountInput, { color: isDark ? "#fff" : "#000" }]}
                 placeholder="0.00"
@@ -332,13 +353,45 @@ export default function RecurringScreen() {
           {/* Start Date */}
           <View style={styles.inputGroup}>
             <Text style={[styles.inputLabel, { color: isDark ? "#fff" : "#000" }]}>Start Date</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={isDark ? "#888" : "#666"}
-              value={startDate}
-              onChangeText={setStartDate}
-            />
+            {Platform.OS === 'web' ? (
+              <TextInput
+                style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2", color: isDark ? "#fff" : "#000" }]}
+                placeholder="YYYY-MM-DD"
+                value={webStartDate}
+                onChangeText={(text) => {
+                  setWebStartDate(text);
+                  // Only update actual date if valid YYYY-MM-DD format
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+                    const d = new Date(text);
+                    if (!isNaN(d.getTime())) {
+                      setStartDate(d);
+                    }
+                  }
+                }}
+              />
+            ) : (
+              <View>
+                <TouchableOpacity
+                  style={[styles.input, { backgroundColor: isDark ? "#1E1E1E" : "#f2f2f2" }]}
+                  onPress={() => setShowDatePicker(true)}
+                >
+                  <Text style={{ color: isDark ? "#fff" : "#000" }}>
+                    {startDate.toLocaleDateString()}
+                  </Text>
+                </TouchableOpacity>
+                {showDatePicker && (
+                  <DateTimePicker
+                    value={startDate}
+                    mode="date"
+                    display="default"
+                    onChange={(event, selectedDate) => {
+                      setShowDatePicker(false);
+                      if (selectedDate) setStartDate(selectedDate);
+                    }}
+                  />
+                )}
+              </View>
+            )}
           </View>
 
           {/* Buttons */}
